@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routing interaktiv</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --line:#d7e0ea;
+      --text:#183247;
+      --muted:#587186;
+      --accent:#1d6fb8;
+      --accent-2:#38a169;
+      --warn:#c05621;
+      --shadow:0 10px 28px rgba(20,40,70,.10);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:linear-gradient(180deg,#eef4fb 0%, #f7fafc 100%);
+      color:var(--text);
+    }
+    .brand{
+      position:fixed;
+      top:16px;
+      right:16px;
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      z-index:20;
+    }
+    .brand img{
+      background:#fff;
+      border:1px solid var(--line);
+      border-radius:14px;
+      box-shadow:var(--shadow);
+      object-fit:contain;
+    }
+    .brand .logo{width:110px; height:72px; padding:8px;}
+    .brand .qr{width:72px; height:72px; padding:6px;}
+
+    .page{
+      max-width:1200px;
+      margin:0 auto;
+      padding:28px 18px 90px;
+    }
+    .hero{
+      padding:28px;
+      border-radius:26px;
+      background:linear-gradient(135deg, #1b5f97 0%, #2b7bbd 60%, #6ba6d8 100%);
+      color:#fff;
+      box-shadow:var(--shadow);
+      margin-top:8px;
+      margin-right:210px;
+    }
+    .hero h1{margin:0 0 10px; font-size:2.1rem;}
+    .hero p{margin:8px 0; line-height:1.5; max-width:760px;}
+    .hero .pillrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;}
+    .pill{
+      background:rgba(255,255,255,.15);
+      border:1px solid rgba(255,255,255,.25);
+      border-radius:999px;
+      padding:8px 14px;
+      font-size:.95rem;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      gap:18px;
+      margin-top:18px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:20px;
+    }
+    h2{margin:0 0 12px; font-size:1.35rem;}
+    h3{margin:0 0 10px; font-size:1.05rem;}
+    p{line-height:1.5}
+    .muted{color:var(--muted)}
+
+    .network-wrap{display:grid; gap:16px;}
+    .legend{display:flex; flex-wrap:wrap; gap:10px; font-size:.92rem;}
+    .legend span{
+      background:#f5f8fb; border:1px solid var(--line); border-radius:999px; padding:6px 10px;
+    }
+    svg{width:100%; height:auto; display:block;}
+    .node{cursor:pointer; transition:transform .18s ease;}
+    .node:hover{transform:scale(1.03)}
+    .router circle{fill:#f4b942; stroke:#9b6a00; stroke-width:2.5}
+    .host rect{fill:#d9ecff; stroke:#4a79a8; stroke-width:2}
+    .edge{stroke:#8ea5bb; stroke-width:5; stroke-linecap:round}
+    .edge.active{stroke:var(--accent)}
+    .packet{filter:drop-shadow(0 2px 4px rgba(0,0,0,.2));}
+    .status{
+      background:#f7fbff; border:1px solid var(--line); border-radius:14px; padding:14px;
+    }
+    .route-list{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+    .route-step{
+      background:#edf5fd; border:1px solid #cfe0f1; padding:8px 10px; border-radius:10px; font-size:.92rem;
+    }
+
+    .controls{display:grid; gap:12px;}
+    label{font-weight:700; display:block; margin-bottom:6px;}
+    select, button, input[type="range"]{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px 12px;
+      font-size:1rem;
+      background:#fff;
+    }
+    button{
+      background:var(--accent);
+      color:#fff;
+      font-weight:700;
+      cursor:pointer;
+      transition:transform .15s ease, opacity .15s ease;
+    }
+    button:hover{transform:translateY(-1px); opacity:.95}
+    button.secondary{background:#fff; color:var(--text)}
+    .speed-val{font-weight:700; color:var(--accent)}
+
+    .two-col{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      margin-top:18px;
+    }
+    .table-box table{width:100%; border-collapse:collapse; font-size:.95rem;}
+    .table-box th, .table-box td{border:1px solid var(--line); padding:10px; text-align:left; vertical-align:top;}
+    .table-box th{background:#f4f8fc}
+
+    .tabs{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+    .tab{
+      padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:#f7fafc; cursor:pointer;
+    }
+    .tab.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+    .tabpanel{display:none}
+    .tabpanel.active{display:block}
+
+    .quiz-options{display:grid; gap:10px; margin-top:12px;}
+    .quiz-options button{background:#fff; color:var(--text); text-align:left;}
+    .quiz-options button.correct{border:2px solid var(--accent-2); background:#eefbf3}
+    .quiz-options button.wrong{border:2px solid #e09a7a; background:#fff4ef}
+    .feedback{
+      margin-top:12px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:#f8fbff;
+    }
+
+    .mini-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px;}
+    .info-box{border:1px solid var(--line); border-radius:14px; padding:14px; background:#fbfdff}
+    .footer{
+      margin-top:22px;
+      font-size:.95rem;
+      color:var(--muted);
+    }
+    .footer a{color:var(--accent); text-decoration:none; font-weight:700}
+
+    @media (max-width:980px){
+      .grid,.two-col{grid-template-columns:1fr}
+      .hero{margin-right:0; padding-top:24px;}
+      .brand{position:static; justify-content:flex-end; padding:16px 18px 0;}
+      .page{padding-top:10px}
+    }
+    @media (max-width:640px){
+      .hero h1{font-size:1.7rem}
+      .brand .logo{width:92px;height:64px}
+      .brand .qr{width:64px;height:64px}
+    }
+  </style>
+</head>
+<body>
+  <div class="brand">
+    <img class="logo" src="FTS_logo.png" alt="Logo" />
+    <img class="qr" src="QRCode.png" alt="QR-Code" />
+  </div>
+
+  <div class="page">
+    <section class="hero">
+      <h1>Routing interaktiv entdecken</h1>
+      <p>
+        Auf dieser Seite können Sie nachvollziehen, wie ein Datenpaket seinen Weg durch ein Netzwerk findet.
+        Probieren Sie verschiedene Ziele aus, beobachten Sie die Route und ordnen Sie die Begriffe
+        <strong>Router</strong>, <strong>Gateway</strong>, <strong>Routing-Tabelle</strong>, <strong>statisches Routing</strong>
+        und <strong>dynamisches Routing</strong> ein.
+      </p>
+      <div class="pillrow">
+        <div class="pill">Datenpakete finden einen Weg zum Ziel</div>
+        <div class="pill">Router nutzen Routing-Tabellen</div>
+        <div class="pill">Statisch oder dynamisch</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card network-wrap">
+        <div>
+          <h2>1. Weg eines Datenpakets</h2>
+          <p class="muted">Klicken Sie auf <strong>Route starten</strong>. Die blaue Kugel symbolisiert ein Datenpaket. Die markierten Leitungen zeigen den gewählten Weg.</p>
+        </div>
+
+        <svg viewBox="0 0 860 480" aria-label="Netzwerkdarstellung Routing">
+          <line id="edge-n1-r1" class="edge" x1="110" y1="140" x2="260" y2="140" />
+          <line id="edge-n2-r2" class="edge" x1="110" y1="340" x2="260" y2="340" />
+          <line id="edge-r1-r3" class="edge" x1="330" y1="140" x2="547" y2="219" />
+          <line id="edge-r2-r3" class="edge" x1="330" y1="340" x2="547" y2="261" />
+          <line id="edge-r1-r2" class="edge" x1="295" y1="175" x2="295" y2="305" />
+          <line id="edge-r3-s1" class="edge" x1="603" y1="219" x2="750" y2="140" />
+          <line id="edge-r3-s2" class="edge" x1="610" y1="240" x2="750" y2="240" />
+          <line id="edge-r3-s3" class="edge" x1="603" y1="261" x2="750" y2="340" />
+
+          <g class="node host" data-name="Notebook 1" transform="translate(30,105)">
+            <rect x="0" y="0" rx="14" ry="14" width="80" height="70"></rect>
+            <text x="40" y="32" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">Notebook 1</text>
+            <text x="40" y="52" text-anchor="middle" font-size="12" fill="#587186">192.168.1.10</text>
+          </g>
+          <g class="node host" data-name="PC 2" transform="translate(35,305)">
+            <rect x="0" y="0" rx="14" ry="14" width="75" height="70"></rect>
+            <text x="37" y="32" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">PC 2</text>
+            <text x="37" y="52" text-anchor="middle" font-size="12" fill="#587186">192.168.2.20</text>
+          </g>
+
+          <g class="node router" data-name="Router A" transform="translate(260,140)">
+            <circle cx="35" cy="0" r="35"></circle>
+            <text x="35" y="6" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">R1</text>
+            <text x="35" y="56" text-anchor="middle" font-size="13" fill="#587186">Router A</text>
+          </g>
+          <g class="node router" data-name="Router B" transform="translate(260,340)">
+            <circle cx="35" cy="0" r="35"></circle>
+            <text x="35" y="6" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">R2</text>
+            <text x="35" y="56" text-anchor="middle" font-size="13" fill="#587186">Router B</text>
+          </g>
+          <g class="node router" data-name="Router C" transform="translate(540,240)">
+            <circle cx="35" cy="0" r="35"></circle>
+            <text x="35" y="6" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">R3</text>
+            <text x="35" y="56" text-anchor="middle" font-size="13" fill="#587186">Router C</text>
+          </g>
+
+          <g class="node host" data-name="Server 1" transform="translate(750,105)">
+            <rect x="0" y="0" rx="14" ry="14" width="80" height="70"></rect>
+            <text x="40" y="32" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">Server 1</text>
+            <text x="40" y="52" text-anchor="middle" font-size="12" fill="#587186">192.168.3.10</text>
+          </g>
+          <g class="node host" data-name="Drucker" transform="translate(750,205)">
+            <rect x="0" y="0" rx="14" ry="14" width="80" height="70"></rect>
+            <text x="40" y="32" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">Drucker</text>
+            <text x="40" y="52" text-anchor="middle" font-size="12" fill="#587186">192.168.3.20</text>
+          </g>
+          <g class="node host" data-name="PC 3" transform="translate(750,305)">
+            <rect x="0" y="0" rx="14" ry="14" width="80" height="70"></rect>
+            <text x="40" y="32" text-anchor="middle" font-size="14" fill="#183247" font-weight="700">PC 3</text>
+            <text x="40" y="52" text-anchor="middle" font-size="12" fill="#587186">192.168.3.30</text>
+          </g>
+
+          <circle id="packet" class="packet" cx="70" cy="140" r="11" fill="#1d6fb8"></circle>
+        </svg>
+
+        <div class="legend">
+          <span>Rechteck = Endgerät</span>
+          <span>Kreis = Router</span>
+          <span>Blaue Kugel = Datenpaket</span>
+          <span>Blaue Linie = aktuell genutzte Route</span>
+        </div>
+
+        <div class="status">
+          <strong>Aktuelle Route:</strong>
+          <div class="route-list" id="routeList"></div>
+          <p id="routeExplanation" class="muted" style="margin-bottom:0; margin-top:12px;">Wählen Sie ein Ziel und starten Sie die Animation.</p>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <div>
+          <h2>2. Ziel auswählen</h2>
+          <label for="targetSelect">Zielgerät</label>
+          <select id="targetSelect">
+            <option value="server">Server 1</option>
+            <option value="drucker">Drucker</option>
+            <option value="pc2">PC 2</option>
+            <option value="pc3">PC 3</option>
+          </select>
+        </div>
+        <div>
+          <label for="modeSelect">Routing-Modus</label>
+          <select id="modeSelect">
+            <option value="kuerzest">Kürzester Weg</option>
+            <option value="fest">Feste Vorgabe aus der Routing-Tabelle</option>
+          </select>
+          <p class="muted" style="margin:8px 0 0; font-size:.93rem;">Die feste Vorgabe ist ein Lernbeispiel für statisches Routing. In kleinen, stabilen Netzen kann das sinnvoll sein. In großen Netzen ist dynamisches Routing oft flexibler.</p>
+        </div>
+        <div>
+          <label for="speedRange">Animationsgeschwindigkeit: <span class="speed-val" id="speedVal">70 %</span></label>
+          <input id="speedRange" type="range" min="30" max="100" value="70" />
+        </div>
+        <button id="startBtn">Route starten</button>
+        <button id="resetBtn" class="secondary">Zurücksetzen</button>
+
+        <div class="info-box">
+          <h3>Merksatz</h3>
+          <p style="margin-bottom:0">Ein Router entscheidet anhand seiner <strong>Routing-Tabelle</strong>, an welches nächste Gerät ein Datenpaket weitergegeben wird.</p>
+        </div>
+        <div class="info-box">
+          <h3>Gateway</h3>
+          <p style="margin-bottom:0">Ein Gateway ist der nächste Übergang aus dem eigenen Netz in ein anderes Netz. Für viele Endgeräte ist das einfach der lokale Router.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>3. Routing-Tabelle verstehen</h2>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Zielnetz</th>
+                <th>Netzmaske</th>
+                <th>Nächstes Gateway</th>
+                <th>Schnittstelle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>192.168.3.0</td>
+                <td>255.255.255.0</td>
+                <td>R3</td>
+                <td>R1 → R3</td>
+              </tr>
+              <tr>
+                <td>192.168.2.0</td>
+                <td>255.255.255.0</td>
+                <td>R2</td>
+                <td>R1 → R2</td>
+              </tr>
+              <tr>
+                <td>Standardroute</td>
+                <td>0.0.0.0</td>
+                <td>R1</td>
+                <td>zum Gateway</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top:12px;">Die Tabelle legt fest, wohin ein Paket als Nächstes gesendet wird. Sie enthält also nicht immer den gesamten Weg, sondern den <strong>nächsten sinnvollen Schritt</strong>.</p>
+      </div>
+
+      <div class="card">
+        <h2>4. Statisch oder dynamisch?</h2>
+        <div class="mini-grid">
+          <div class="info-box">
+            <h3>Statisches Routing</h3>
+            <p>Die Wege werden fest eingetragen. Das ist übersichtlich, aber unflexibel.</p>
+          </div>
+          <div class="info-box">
+            <h3>Dynamisches Routing</h3>
+            <p>Router tauschen Informationen aus und passen ihre Tabellen bei Änderungen selbst an.</p>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:14px; margin-bottom:0">Wenn ein Router oder eine Verbindung ausfällt, ist dynamisches Routing im Vorteil, weil neue Wege automatisch gefunden werden können.</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>5. Erklärbereich</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="grundidee">Grundidee</button>
+        <button class="tab" data-tab="entscheidung">Routerentscheidung</button>
+        <button class="tab" data-tab="vergleich">Vergleich mit Straße</button>
+      </div>
+
+      <div class="tabpanel active" id="grundidee">
+        <p>Routing beschreibt die Wegfindung von Datenpaketen in einem Netzwerk. Dazu wird anhand bestimmter Kriterien entschieden, welchen Weg ein Paket zum Ziel nimmt. Ein zentrales Hilfsmittel ist die Routing-Tabelle. Dort ist hinterlegt, über welches nächste Gateway oder über welche Schnittstelle ein Zielnetz erreichbar ist.</p>
+      </div>
+      <div class="tabpanel" id="entscheidung">
+        <p>Ein Router schaut auf die Zieladresse. Danach prüft er in seiner Routing-Tabelle, welcher Eintrag am besten passt. Anschließend sendet er das Paket an den nächsten Router oder direkt an das Zielgerät weiter.</p>
+      </div>
+      <div class="tabpanel" id="vergleich">
+        <p>Man kann Routing mit einer Fahrt im Straßennetz vergleichen: Nicht jede Kreuzung kennt die komplette Strecke, aber sie weist in die richtige Richtung weiter. Genauso entscheiden Router Schritt für Schritt über den weiteren Weg eines Pakets.</p>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>6. Kleine Denksportaufgabe</h2>
+        <p>Welcher Begriff passt am besten?</p>
+        <div id="quizBox">
+          <p><strong>Frage:</strong> Welches Hilfsmittel nutzt ein Router, um den nächsten Weg für ein Paket festzulegen?</p>
+          <div class="quiz-options">
+            <button data-correct="false">Die MAC-Tabelle des Switches</button>
+            <button data-correct="true">Die Routing-Tabelle</button>
+            <button data-correct="false">Der Browser-Verlauf</button>
+            <button data-correct="false">Die Dateiliste des Servers</button>
+          </div>
+          <div class="feedback" id="quizFeedback">Wählen Sie eine Antwort aus.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>7. Arbeitsauftrag für den Unterricht</h2>
+        <ol style="padding-left:20px; line-height:1.6; margin-bottom:0;">
+          <li>Wählen Sie ein Zielgerät aus und starten Sie die Route.</li>
+          <li>Beschreiben Sie, über welche Router das Paket läuft.</li>
+          <li>Vergleichen Sie „kürzester Weg“ mit „feste Vorgabe“.</li>
+          <li>Erklären Sie, warum eine Routing-Tabelle notwendig ist.</li>
+          <li>Nennen Sie einen Vorteil von dynamischem Routing.</li>
+        </ol>
+      </div>
+    </section>
+
+    <div class="footer">
+      <a href="impressum.html">Impressum</a>
+    </div>
+  </div>
+
+  <script>
+    const packet = document.getElementById('packet');
+    const routeList = document.getElementById('routeList');
+    const routeExplanation = document.getElementById('routeExplanation');
+    const targetSelect = document.getElementById('targetSelect');
+    const modeSelect = document.getElementById('modeSelect');
+    const speedRange = document.getElementById('speedRange');
+    const speedVal = document.getElementById('speedVal');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const points = {
+      n1:[70,140],
+      r1:[295,140],
+      r2:[295,340],
+      r3:[575,240],
+      s1:[790,140],
+      s2:[790,240],
+      s3:[790,340],
+      n2:[72,340]
+    };
+
+    const edgeMap = {
+      'n1-r1':'edge-n1-r1',
+      'n2-r2':'edge-n2-r2',
+      'r1-r3':'edge-r1-r3',
+      'r2-r3':'edge-r2-r3',
+      'r1-r2':'edge-r1-r2',
+      'r3-s1':'edge-r3-s1',
+      'r3-s2':'edge-r3-s2',
+      'r3-s3':'edge-r3-s3'
+    };
+
+    function setPacket(x,y){
+      packet.setAttribute('cx',x);
+      packet.setAttribute('cy',y);
+    }
+
+    function resetEdges(){
+      Object.values(edgeMap).forEach(id => document.getElementById(id).classList.remove('active'));
+    }
+
+    function showRoute(names, text){
+      routeList.innerHTML = '';
+      names.forEach(name => {
+        const el = document.createElement('div');
+        el.className = 'route-step';
+        el.textContent = name;
+        routeList.appendChild(el);
+      });
+      routeExplanation.textContent = text;
+    }
+
+    function getRoute(){
+      const target = targetSelect.value;
+      const mode = modeSelect.value;
+
+      const routes = {
+        server: {
+          kuerzest: {
+            points:['n1','r1','r3','s1'],
+            edges:['n1-r1','r1-r3','r3-s1'],
+            labels:['Notebook 1','Router A','Router C','Server 1'],
+            text:'Das Paket verlässt das lokale Netz über das Gateway Router A und gelangt anschließend über Router C direkt zum Server.'
+          },
+          fest: {
+            points:['n1','r1','r2','r3','s1'],
+            edges:['n1-r1','r1-r2','r2-r3','r3-s1'],
+            labels:['Notebook 1','Router A','Router B','Router C','Server 1'],
+            text:'Hier erzwingt ein fester Eintrag in der Routing-Tabelle einen Umweg über Router B. Das zeigt: Statisches Routing ist kontrollierbar, aber nicht immer optimal.'
+          }
+        },
+        drucker: {
+          kuerzest: {
+            points:['n1','r1','r3','s2'],
+            edges:['n1-r1','r1-r3','r3-s2'],
+            labels:['Notebook 1','Router A','Router C','Drucker'],
+            text:'Der Drucker liegt in einem anderen Netz. Deshalb geht das Paket zunächst zum Gateway und danach über Router C in das Zielnetz.'
+          },
+          fest: {
+            points:['n1','r1','r2','r3','s2'],
+            edges:['n1-r1','r1-r2','r2-r3','r3-s2'],
+            labels:['Notebook 1','Router A','Router B','Router C','Drucker'],
+            text:'Auch hier wird durch einen festen Eintrag zunächst Router B verwendet. Das ist nur dann sinnvoll, wenn der Administrator diesen Weg bewusst vorgibt.'
+          }
+        },
+        pc2: {
+          kuerzest: {
+            points:['n1','r1','r2','n2'],
+            edges:['n1-r1','r1-r2','n2-r2'],
+            labels:['Notebook 1','Router A','Router B','PC 2'],
+            text:'PC 2 liegt in einem anderen Netz. Daher geht das Paket zuerst zum Gateway Router A und dann weiter zu Router B.'
+          },
+          fest: {
+            points:['n1','r1','r3','r2','n2'],
+            edges:['n1-r1','r1-r3','r2-r3','n2-r2'],
+            labels:['Notebook 1','Router A','Router C','Router B','PC 2'],
+            text:'Die feste Vorgabe schickt das Paket hier absichtlich nicht direkt, sondern über einen alternativen Router. So lässt sich zeigen, dass statisches Routing zwar planbar, aber nicht immer der beste Weg ist.'
+          }
+        },
+        pc3: {
+          kuerzest: {
+            points:['n1','r1','r3','s3'],
+            edges:['n1-r1','r1-r3','r3-s3'],
+            labels:['Notebook 1','Router A','Router C','PC 3'],
+            text:'Das Ziel liegt hinter Router C. Deshalb ist dieser Router der letzte Zwischenstopp vor dem Ziel.'
+          },
+          fest: {
+            points:['n1','r1','r2','r3','s3'],
+            edges:['n1-r1','r1-r2','r2-r3','r3-s3'],
+            labels:['Notebook 1','Router A','Router B','Router C','PC 3'],
+            text:'Durch den festen Routing-Eintrag wird ein zusätzlicher Hop über Router B erzwungen. In realen großen Netzen wäre das oft unnötig unflexibel.'
+          }
+        }
+      };
+      return routes[target][mode];
+    }
+
+    function interpolate(a,b,t){
+      return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t];
+    }
+
+    async function animateRoute(){
+      startBtn.disabled = true;
+      resetEdges();
+      const route = getRoute();
+      showRoute(route.labels, route.text);
+      route.edges.forEach(edge => document.getElementById(edgeMap[edge]).classList.add('active'));
+
+      const speedFactor = Number(speedRange.value) / 100;
+      const segmentDuration = 1300 - speedFactor * 800;
+
+      const routePoints = route.points.map(key => points[key]);
+      setPacket(routePoints[0][0], routePoints[0][1]);
+
+      for(let i=0; i<routePoints.length-1; i++){
+        const start = routePoints[i];
+        const end = routePoints[i+1];
+        const startTime = performance.now();
+        await new Promise(resolve => {
+          function frame(now){
+            const t = Math.min((now - startTime) / segmentDuration, 1);
+            const pos = interpolate(start,end,t);
+            setPacket(pos[0], pos[1]);
+            if(t < 1){
+              requestAnimationFrame(frame);
+            } else {
+              resolve();
+            }
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+      startBtn.disabled = false;
+    }
+
+    function resetAll(){
+      resetEdges();
+      setPacket(points.n1[0], points.n1[1]);
+      routeList.innerHTML = '';
+      routeExplanation.textContent = 'Wählen Sie ein Ziel und starten Sie die Animation.';
+      startBtn.disabled = false;
+    }
+
+    speedRange.addEventListener('input', () => {
+      speedVal.textContent = speedRange.value + ' %';
+    });
+    startBtn.addEventListener('click', animateRoute);
+    resetBtn.addEventListener('click', resetAll);
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.quiz-options button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-options button').forEach(b => b.classList.remove('correct','wrong'));
+        const ok = btn.dataset.correct === 'true';
+        btn.classList.add(ok ? 'correct' : 'wrong');
+        document.getElementById('quizFeedback').textContent = ok
+          ? 'Richtig. Router nutzen Routing-Tabellen, um den nächsten sinnvollen Weg festzulegen.'
+          : 'Noch nicht richtig. Entscheidend ist die Routing-Tabelle des Routers.';
+      });
+    });
+
+    resetAll();
+  </script>
+</body>
+</html>
